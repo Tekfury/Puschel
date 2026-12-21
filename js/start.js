@@ -7,6 +7,7 @@
 (function (Pu) {
 'use strict';
 const $ = id => document.getElementById(id);
+const M = Pu.Musik || { spiele() {}, pause() {}, fortsetzen() {}, umschalten() {}, beiAenderung() {}, an: false };
 const eigene = Array.isArray(Pu.SPIEL_LEVELS) && Pu.SPIEL_LEVELS.length > 0;
 const LEVELS = (eigene ? Pu.SPIEL_LEVELS : [Pu.TESTLEVEL]).map(l => Pu.levelVorbereiten(l)).filter(Boolean);
 
@@ -25,8 +26,8 @@ const esc = t => String(t).replace(/[&<>"]/g, z => ({ '&': '&amp;', '<': '&lt;',
 // ---------- Seiten ----------
 function zeige(seite) { ['start', 'auswahl', 'spiel'].forEach(s => { $(s).hidden = s !== seite; }); }
 
-$('btnLos').onclick = () => { baueAuswahl(); zeige('auswahl'); };
-$('btnZumStart').onclick = () => zeige('start');
+$('btnLos').onclick = () => { baueAuswahl(); zeige('auswahl'); M.spiele('start'); };
+$('btnZumStart').onclick = () => { zeige('start'); M.spiele('start'); };
 $('btnVollbild').onclick = () => {
   const d = document.documentElement;
   if (document.fullscreenElement) document.exitFullscreen(); else if (d.requestFullscreen) d.requestFullscreen().catch(() => {});
@@ -66,14 +67,27 @@ function starte(i) {
     },
   });
   spiel.start();
+  M.spiele(level.hintergrund || 'wiese'); M.fortsetzen();
   window.__spiel = spiel;
 }
-function zurAuswahl() { if (spiel) { spiel.stop(); spiel = null; } $('pause').hidden = true; baueAuswahl(); zeige('auswahl'); }
+function zurAuswahl() { if (spiel) { spiel.stop(); spiel = null; } $('pause').hidden = true; baueAuswahl(); zeige('auswahl'); M.spiele('start'); M.fortsetzen(); }
 function pause() {
   if (!spiel || spiel.ende || !$('pause').hidden) return;
-  spiel.stop(); $('pause').hidden = false;
+  spiel.stop(); $('pause').hidden = false; M.pause();
 }
-function weiterSpielen() { if (!spiel) return; $('pause').hidden = true; spiel.start(); }
+function weiterSpielen() { if (!spiel) return; $('pause').hidden = true; spiel.start(); M.fortsetzen(); }
+
+// ---------- Musik an/aus ----------
+function musikKnoepfe() {
+  const an = M.an;
+  $('btnMusik').textContent = an ? '🔊' : '🔇'; $('btnMusik').title = an ? 'Musik aus' : 'Musik an';
+  $('btnMusikPause').textContent = an ? '🔊 Musik ist an' : '🔇 Musik ist aus';
+  $('btnMusikPause').classList.toggle('aus', !an);
+}
+$('btnMusik').onclick = () => M.umschalten();
+$('btnMusikPause').onclick = () => M.umschalten();
+M.beiAenderung(musikKnoepfe); musikKnoepfe();
+M.spiele('start');                                  // startet nach dem ersten Antippen
 
 $('btnPause').onclick = pause;
 $('btnWeiterSpielen').onclick = weiterSpielen;

@@ -94,3 +94,6 @@ button { font: inherit; cursor: pointer; border: none; touch-action: manipulatio
 .gruen { background: #4cbb5e; }
 .blau { background: #5b9bd5; }
 #start .rund.klein { position: absolute; }
+#start #btnMusik { right: 84px; }
+.mittel.musik { background: #f0a73a; }
+.mittel.musik.aus { background: #9aa3ad; }
