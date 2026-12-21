@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#5dacd4">
+<title>Puschel</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Puschel">
+<link rel="stylesheet" href="css/spiel.css">
+</head>
+<body>
+
+<!-- Startbildschirm -->
+<section id="start" class="seite">
+  <div class="titel">Puschel</div>
+  <img class="held" src="bilder/puschel_vorn.webp" alt="">
+  <button id="btnLos" class="gross">▶ Spielen</button>
+  <button id="btnVollbild" class="rund klein" title="Vollbild">⛶</button>
+</section>
+
+<!-- Levelauswahl -->
+<section id="auswahl" class="seite" hidden>
+  <header class="kopf">
+    <button id="btnZumStart" class="rund" title="Zurück">◀</button>
+    <h1>Wähle ein Level</h1>
+  </header>
+  <div id="levelListe"></div>
+  <p id="hinweis" class="hinweis" hidden></p>
+</section>
+
+<!-- Spiel -->
+<section id="spiel" class="seite" hidden>
+  <canvas id="spielflaeche"></canvas>
+  <button id="btnPause" class="rund" title="Pause (Esc)">❚❚</button>
+  <div id="pause" hidden>
+    <div class="karte-pause">
+      <h2>Pause</h2>
+      <button id="btnWeiterSpielen" class="gross">▶ Weiter</button>
+      <button id="btnNeuStart" class="mittel gruen">↻ Neu starten</button>
+      <button id="btnZuLevels" class="mittel blau">☰ Levels</button>
+    </div>
+  </div>
+</section>
+
+<script src="js/elemente.js"></script>
+<script src="js/spiel.js"></script>
+<script src="levels/testlevel.js"></script>
+<script src="levels/alle_level.js"></script>
+<script src="js/start.js"></script>
+<script>
+// Als App (PWA): Dateien fürs Offline-Spielen speichern – geht nur über eine Internetadresse, nicht beim Öffnen als Datei
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+</script>
+</body>
+</html>
