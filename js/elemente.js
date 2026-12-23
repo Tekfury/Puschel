@@ -111,7 +111,7 @@ function geplant(farbe, symbol) {
 P.rr = rr; P.zeichneStern = stern;
 
 // ---------- Kategorien in der Reihenfolge der Bausteinleiste ----------
-P.KATEGORIEN = ['Gelände', 'Sammeln', 'Spiel', 'Verwandlung', 'Gegner', 'Gefahren', 'Deko'];
+P.KATEGORIEN = ['Gelände', 'Sammeln', 'Spiel', 'Verwandlung', 'Gegner', 'Gefahren', 'Deko', 'Winter'];
 
 // =====================================================================
 //  Die Bausteine
@@ -142,6 +142,21 @@ const TEX = P.TEXTUREN = {
   igelVorn: { quelle: 'bilder/igel_vorn.webp' },
   bieneVorn: { quelle: 'bilder/biene_vorn.webp' },
   schneckeVorn: { quelle: 'bilder/schnecke_vorn.webp' },
+  // ---- Winterwelt ----
+  erdeWinter: { quelle: 'bilder/erde_winter.webp', mass: 0.5 },
+  steinWinter: { quelle: 'bilder/stein_winter.webp', mass: 0.47 },
+  schnee: { quelle: 'bilder/schnee_kante.webp', linie: 34, mass: 0.5 },   // Schneedecke statt Grasrand
+  eisblock: { quelle: 'bilder/eisblock.webp' },
+  tanne: { quelle: 'bilder/tanne.webp' },
+  sprungpilzWinter: { quelle: 'bilder/sprungpilz_winter.webp' },
+  hase: { quelle: 'bilder/hase.webp' },
+  eule: { quelle: 'bilder/eule.webp' },
+  fuchs: { quelle: 'bilder/fuchs.webp' },
+  haseVorn: { quelle: 'bilder/hase_vorn.webp' },
+  euleVorn: { quelle: 'bilder/eule_vorn.webp' },
+  fuchsVorn: { quelle: 'bilder/fuchs_vorn.webp' },
+  muetzeVorn: { quelle: 'bilder/muetze_vorn.webp' },
+  muetzeSeite: { quelle: 'bilder/muetze_seite.webp' },
 };
 const texWarten = [];
 P.beiTexturen = fn => texWarten.push(fn);   // z. B. Editor: Katalog neu zeichnen, wenn alles geladen ist
@@ -190,7 +205,7 @@ function grasKante(ctx, x0, x1, y, versatz, m) {   // versatz: wo im Muster der 
   const tw = BW * m, a = x0 - 7, b = x1 + 7;
   // fertigen Streifen einmal vorzeichnen und danach nur noch hinkopieren (schont das Tablet)
   if (typeof document !== 'undefined') {
-    const ab = Math.round((((versatz || 0) % tw) + tw) % tw), key = ab + '|' + (b - a).toFixed(1) + '|' + m;
+    const ab = Math.round((((versatz || 0) % tw) + tw) % tw), key = t.quelle + '|' + ab + '|' + (b - a).toFixed(1) + '|' + m;
     let c = grasCache.get(key);
     if (!c) {
       const Q = 2;
@@ -283,7 +298,8 @@ E.plattform = {
           ctx.quadraticCurveTo(wx + sw - 4, e.y + H + len * 0.5, wx + sw * 1.6 + 3, e.y + H + len); ctx.stroke();
           if (z > 0.4) { ctx.lineWidth = dick * 0.55; ctx.beginPath(); ctx.moveTo(wx - 1, e.y + H + len * 0.4); ctx.quadraticCurveTo(wx - 5 + sw, e.y + H + len * 0.6, wx - 7 + sw, e.y + H + len * 0.75); ctx.stroke(); }
         };
-        wurzel(4.6 - z, '#3a2112'); wurzel(2.6 - z, '#d6ad80');
+        if (TEX.gras === TEX.schnee) eiszapfen(ctx, wx, e.y + H - 8, 6 + z * 5, 10 + len * 0.9, T, saat + i);   // Winter: Eiszapfen statt Wurzeln
+        else { wurzel(4.6 - z, '#3a2112'); wurzel(2.6 - z, '#d6ad80'); }
       }
       erdKoerper(ctx, () => {
         ctx.beginPath(); ctx.moveTo(x, e.y);
@@ -721,6 +737,13 @@ const GEGNER = P.GEGNER = {
               beschreibung: 'Kriecht ganz langsam hin und her. Draufspringen: sie purzelt weg (+50 Punkte). Berühren: zurück zur letzten Fahne. Tempo im Infofeld.' },
   biene:    { punkte: 50, name: 'Brummbiene', breite: 66, tempo: 0, hit: [48, 42], laeufer: false, stampfbar: true,
               beschreibung: 'Fliegt hin und her oder auf und ab – Strecke und Tempo im Infofeld, wie bei den Plattformen. Draufspringen: sie purzelt weg (+50 Punkte). Berühren: zurück zur letzten Fahne.' },
+  // ---- Winterwelt ----
+  hase:     { punkte: 50, name: 'Schneehase', breite: 70, tempo: 72, hit: [50, 46], laeufer: true, stampfbar: true,
+              beschreibung: 'Hoppelt hin und her und dreht an Kanten und Wänden um. Draufspringen: er purzelt in den Schnee (+50 Punkte). Berühren: zurück zur letzten Fahne. Tempo im Infofeld.' },
+  fuchs:    { punkte: 50, name: 'Fuchs', breite: 90, tempo: 58, hit: [64, 44], laeufer: true, stampfbar: false, sprung: true,
+              beschreibung: 'Schnürt hin und her und macht ab und zu einen Mäuselsprung in den Schnee. Zu flink zum Draufspringen – drüberspringen! Berühren: zurück zur letzten Fahne. Tempo im Infofeld.' },
+  eule:     { punkte: 50, name: 'Schneeeule', breite: 82, tempo: 0, hit: [56, 40], laeufer: false, stampfbar: true,
+              beschreibung: 'Fliegt hin und her oder auf und ab – Strecke und Tempo im Infofeld. Draufspringen: sie purzelt weg (+50 Punkte). Berühren: zurück zur letzten Fahne.' },
 };
 // z: { phase, lauf (0..1), wende (-1..1, Blickrichtung mit Drehung), dreh (Purzeln), schatten }
 P.zeichneGegner = function (ctx, typ, x, y, T, z) {
@@ -737,6 +760,10 @@ P.zeichneGegner = function (ctx, typ, x, y, T, z) {
   if (typ === 'igel') { bob = Math.abs(Math.sin(ph)) * 2.6 * lauf; rot = Math.sin(ph) * 0.055 * lauf; }
   if (typ === 'schnecke') { const k = Math.sin(ph); sx = 1 + 0.07 * k * lauf; sy = 1 - 0.05 * k * lauf; }
   if (typ === 'biene') { bob = Math.sin(T * 5 + x * 0.013) * 3; ctx.translate(0, H / 2); }
+  if (typ === 'hase') { const h = Math.abs(Math.sin(ph * 0.5)); bob = h * 10 * lauf; rot = -Math.cos(ph * 0.5) * 0.08 * lauf * Math.sign(wende || -1); sy = 1 + (h - 0.5) * 0.06 * lauf; sx = 1 - (h - 0.5) * 0.04 * lauf; }
+  if (typ === 'fuchs') { bob = Math.abs(Math.sin(ph)) * 2 * lauf; rot = Math.sin(ph) * 0.03 * lauf;
+    if (z.luft) { rot = Math.max(-0.5, Math.min(0.6, z.luft / 1100)) * (wende >= 0 ? 1 : -1); } }   // Mäuselsprung: Nase voran in den Schnee
+  if (typ === 'eule') { bob = Math.sin(T * 3 + x * 0.013) * 5; ctx.translate(0, H / 2); const f = Math.sin(T * 7 + x * 0.02); sy = 1 + f * 0.05; sx = 1 - f * 0.02; }
   if (z.hop) {                                           // kleiner Hüpfer beim Umdrehen
     if (typ === 'schnecke') { sx *= 1 - 0.05 * z.hop; sy *= 1 + 0.06 * z.hop; }
     else { ctx.translate(0, -4 * z.hop); sy *= 1 + 0.05 * z.hop; sx *= 1 - 0.03 * z.hop; }
@@ -808,6 +835,130 @@ E.igel = gegnerBaustein('igel');
 E.schnecke = gegnerBaustein('schnecke');
 E.biene = gegnerBaustein('biene');
 
+// =====================================================================
+//  Winterwelt: eigene Bausteine. Sie nutzen die Zeichen- und Spiellogik
+//  der Sommer-Bausteine (wie = Vorbild), nur mit Winterbildern.
+// =====================================================================
+P.wie = e => { const d = E[e && e.typ ? e.typ : e]; return (d && d.wie) || (e && e.typ ? e.typ : e); };
+P.istWinter = schluessel => /^winter_/.test(schluessel || '');
+// Zeichnen mit ausgetauschten Bildern: z. B. Gras → Schnee, Erde → gefrorene Erde
+function mitTex(tausch, fn) {
+  const alt = {};
+  for (const k in tausch) { alt[k] = TEX[k]; if (bereit(TEX[tausch[k]])) TEX[k] = TEX[tausch[k]]; }
+  try { fn(); } finally { for (const k in alt) TEX[k] = alt[k]; }
+}
+function eiszapfen(ctx, x, y, w, h, T, saat) {
+  const g = ctx.createLinearGradient(0, y, 0, y + h);
+  g.addColorStop(0, 'rgba(235,248,255,0.95)'); g.addColorStop(1, 'rgba(160,210,240,0.85)');
+  ctx.fillStyle = g; ctx.strokeStyle = 'rgba(90,140,180,0.6)'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(x - w / 2, y); ctx.quadraticCurveTo(x - w * 0.15, y + h * 0.6, x, y + h); ctx.quadraticCurveTo(x + w * 0.15, y + h * 0.6, x + w / 2, y); ctx.closePath(); ctx.fill(); ctx.stroke();
+  const glanz = 0.5 + 0.5 * Math.sin(T * 1.7 + saat * 3.1);              // kleines Funkeln
+  ctx.fillStyle = `rgba(255,255,255,${0.35 + 0.5 * glanz})`; ctx.beginPath(); ctx.ellipse(x - w * 0.12, y + h * 0.3, w * 0.09, h * 0.18, 0, 0, 7); ctx.fill();
+}
+const schneeTex = { erde: 'erdeWinter', gras: 'schnee' };
+
+E.schneeboden = Object.assign({}, E.boden, {
+  name: 'Schneeboden', kategorie: 'Winter', wie: 'boden', schnee: true,
+  beschreibung: 'Verschneiter Boden zum Laufen. Puschel hinterlässt Spuren und wirbelt Schnee auf. Ohne Dicke reicht er bis zum Levelboden, mit Dicke schwebt er. An den Seiten kann Puschel hochklettern.',
+  zeichnen(ctx, e, info) { mitTex(schneeTex, () => E.boden.zeichnen(ctx, e, info)); },
+});
+E.schneeplattform = Object.assign({}, E.plattform, {
+  name: 'Schnee-Plattform', kategorie: 'Winter', wie: 'plattform', schnee: true,
+  beschreibung: 'Verschneiter schwebender Steg mit Eiszapfen. Im Infofeld: von unten durchspringbar und beweglich (links ↔ rechts oder hoch ↕ runter, mit Strecke und Tempo).',
+  zeichnen(ctx, e, info) { mitTex(schneeTex, () => E.plattform.zeichnen(ctx, e, info)); },
+});
+E.schneewand = Object.assign({}, E.wand, {
+  name: 'Verschneite Steinwand', kategorie: 'Winter', wie: 'wand',
+  beschreibung: 'Steinsäule mit Schneehaube. Puschel kann daran hoch- und runterklettern und oben drüberklettern.',
+  zeichnen(ctx, e, info) { mitTex({ gras: 'schnee', stein: 'steinWinter' }, () => E.wand.zeichnen(ctx, e, info)); },
+});
+
+// Eisfläche: glatt – Puschel rutscht. Darunter dunkles, gefrorenes Wasser.
+E.eisflaeche = {
+  name: 'Eisfläche', kategorie: 'Winter', art: 'flaeche', ebene: 'gelaende', wie: 'boden',
+  beschreibung: 'Spiegelglattes Eis: Puschel rutscht und kommt nur langsam in Schwung und wieder zum Stehen. Ohne Dicke reicht es bis zum Levelboden (zugefrorener Teich), mit Dicke schwebt es als Eisscholle. Zum Klettern zu glatt.',
+  std: { w: 300 }, breite: [60, 20000], hoehe: [20, 5000], fest: true, kletterbar: false, rutschig: true,
+  rechteck: (e, H) => ({ x: e.x, y: e.y, w: e.w, h: e.h != null ? e.h : Math.max(20, (H || WELT.stdHoehe) - e.y) }),
+  zeichnen(ctx, e, info) {
+    const T = (info && info.T) || 0, unten = e.h != null ? e.y + e.h : ((info && (info.unten || info.levelH)) || WELT.stdHoehe);
+    const x = e.x, w = e.w, y = e.y, dick = Math.min(26, unten - y);
+    ctx.save(); rr(ctx, x, y, w, unten - y, e.h != null ? [10, 10, 12, 12] : [10, 10, 0, 0]); ctx.clip();
+    // Wasser unter dem Eis
+    let g = ctx.createLinearGradient(0, y, 0, unten);
+    g.addColorStop(0, '#5f9cc6'); g.addColorStop(0.25, '#2f6c9a'); g.addColorStop(1, '#173f63');
+    ctx.fillStyle = g; ctx.fillRect(x, y, w, unten - y);
+    ctx.fillStyle = 'rgba(255,255,255,0.07)';
+    for (let i = 0; i < Math.ceil(w / 90); i++) { const bx = x + i * 90 + ((T * 6 + i * 37) % 90); ctx.beginPath(); ctx.ellipse(bx, y + dick + 30 + (i % 3) * 22, 26, 4, 0, 0, 7); ctx.fill(); }
+    // Eisschicht oben
+    g = ctx.createLinearGradient(0, y, 0, y + dick);
+    g.addColorStop(0, '#f2fbff'); g.addColorStop(0.35, '#c9e9f8'); g.addColorStop(1, 'rgba(150,205,235,0.85)');
+    ctx.fillStyle = g; ctx.fillRect(x, y, w, dick);
+    // Risse und Glanzstreifen (fest je Fläche, keine Zufallswerte pro Bild)
+    ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 1.4;
+    for (let i = 0; i < Math.max(1, Math.round(w / 140)); i++) {
+      const z = Math.abs(Math.sin((x + i * 97.3) * 12.9898) * 43758.5453) % 1, rx = x + (i + 0.3 + z * 0.4) * w / Math.max(1, Math.round(w / 140));
+      ctx.beginPath(); ctx.moveTo(rx, y + 3); ctx.lineTo(rx + 8 + z * 10, y + dick * 0.5); ctx.lineTo(rx + 2, y + dick - 3); ctx.moveTo(rx + 8 + z * 10, y + dick * 0.5); ctx.lineTo(rx + 20 + z * 8, y + dick * 0.35); ctx.stroke();
+    }
+    const glanz = ((T * 60) % (w + 300)) - 150;                       // Lichtreflex wandert langsam übers Eis
+    g = ctx.createLinearGradient(x + glanz - 60, 0, x + glanz + 60, 0);
+    g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,0.55)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(x, y + 2, w, dick * 0.45);
+    ctx.restore();
+    rr(ctx, x, y, w, unten - y, e.h != null ? [10, 10, 12, 12] : [10, 10, 0, 0]); ctx.strokeStyle = 'rgba(70,120,160,0.9)'; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + 8, y + 2); ctx.lineTo(x + w - 8, y + 2); ctx.stroke();
+  },
+};
+
+// Eisblock: wie die Holzkiste (von unten zerbrechen, Inhalt einstellbar), aber durchsichtig – ein Stern darin schimmert durch
+E.eisblock = Object.assign({}, E.holz, {
+  name: 'Eisblock', kategorie: 'Winter', wie: 'holz', brennbar: false, eis: true,
+  beschreibung: 'Durchsichtiger Eisblock: fest und nicht kletterbar. Springt Puschel von unten dagegen, zerspringt er – heraus kommt, was im Infofeld unter „Inhalt“ steht. Einen Stern darin sieht man schon von außen schimmern. Breite und Höhe frei ziehbar.',
+  zeichnen(ctx, e, info) {
+    if (e._weg) return;
+    const T = (info && info.T) || 0, t = TEX.eisblock;
+    let nx = 1, ny = 1;
+    if (e.w > e.h * 1.4) nx = Math.round(e.w / e.h); else if (e.h > e.w * 1.4) ny = Math.round(e.h / e.w);
+    const kw = e.w / nx, kh = e.h / ny;
+    for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
+      const x = e.x + i * kw, y = e.y + j * kh;
+      if (e.inhalt === 'stern' && i === Math.floor((nx - 1) / 2) && j === Math.floor((ny - 1) / 2)) {   // eingefrorener Stern
+        ctx.save(); ctx.globalAlpha = 0.9; stern(ctx, e.x + e.w / 2, e.y + e.h / 2 + Math.sin(T * 2 + e.x) * 1.5, Math.min(kw, kh) * 0.26, 0.15 * Math.sin(T * 1.3)); ctx.restore();
+      } else if (e.inhalt === 'punkte' && i === Math.floor((nx - 1) / 2) && j === Math.floor((ny - 1) / 2)) {   // eingefrorenes Glitzern
+        ctx.save(); ctx.fillStyle = '#ffd45c'; ctx.globalAlpha = 0.75;
+        [[-0.12, -0.08, 1], [0.1, 0.06, 0.8], [-0.02, 0.14, 0.6]].forEach(([dx, dy, s], n) => {
+          const cx = e.x + e.w / 2 + dx * kw, cy = e.y + e.h / 2 + dy * kh, r = Math.min(kw, kh) * 0.08 * s * (0.8 + 0.2 * Math.sin(T * 4 + n));
+          ctx.beginPath(); ctx.moveTo(cx, cy - r * 1.6); ctx.quadraticCurveTo(cx, cy, cx + r * 1.6, cy); ctx.quadraticCurveTo(cx, cy, cx, cy + r * 1.6); ctx.quadraticCurveTo(cx, cy, cx - r * 1.6, cy); ctx.quadraticCurveTo(cx, cy, cx, cy - r * 1.6); ctx.fill(); });
+        ctx.restore();
+      }
+      ctx.save(); ctx.globalAlpha = 0.78;
+      if (bereit(t)) ctx.drawImage(t.bild, x, y, kw + 0.4, kh + 0.4);
+      else { ctx.fillStyle = 'rgba(170,220,245,0.8)'; rr(ctx, x, y, kw, kh, 6); ctx.fill(); }
+      ctx.restore();
+    }
+    // Glanzstreifen und heller Rand
+    ctx.save(); rr(ctx, e.x, e.y, e.w, e.h, 6); ctx.clip();
+    const g = ctx.createLinearGradient(e.x, e.y, e.x + e.w, e.y + e.h), p = 0.5 + 0.5 * Math.sin(T * 0.8 + e.x * 0.01);
+    g.addColorStop(Math.max(0, p - 0.12), 'rgba(255,255,255,0)'); g.addColorStop(p, 'rgba(255,255,255,0.35)'); g.addColorStop(Math.min(1, p + 0.12), 'rgba(255,255,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(e.x, e.y, e.w, e.h); ctx.restore();
+    ctx.strokeStyle = 'rgba(80,140,185,0.9)'; ctx.lineWidth = 2; rr(ctx, e.x + 1, e.y + 1, e.w - 2, e.h - 2, 6); ctx.stroke();
+    if (info && info.editor && (e.inhalt || e.ganz)) kistenAbzeichen(ctx, e, T);
+  },
+});
+
+E.tanne = Object.assign({}, E.baum, {
+  name: 'Tanne', kategorie: 'Winter', wie: 'baum',
+  beschreibung: 'Verschneite Tanne zur Verzierung. Sie wiegt sich im Wind und steht hinter Puschel.',
+  zeichnen(ctx, e, info) { mitTex({ baum: 'tanne' }, () => E.baum.zeichnen(ctx, e, info)); },
+});
+E.schneepilz = Object.assign({}, E.sprungpilz, {
+  name: 'Schnee-Sprungpilz', kategorie: 'Winter', wie: 'sprungpilz',
+  beschreibung: 'Sprungpilz mit Schneehaube und Schal: federt Puschel hoch in die Luft. Von der Seite fest wie ein Hindernis. Sprunghöhe im Infofeld.',
+  zeichnen(ctx, e, info) { mitTex({ sprungpilz: 'sprungpilzWinter' }, () => E.sprungpilz.zeichnen(ctx, e, info)); },
+});
+E.hase = Object.assign(gegnerBaustein('hase'), { kategorie: 'Winter' });
+E.fuchs = Object.assign(gegnerBaustein('fuchs'), { kategorie: 'Winter' });
+E.eule = Object.assign(gegnerBaustein('eule'), { kategorie: 'Winter' });
+
 // ---------- Hilfsfunktionen für Spiel und Editor ----------
 P.grenzen = function (e, H) {
   const d = E[e.typ]; if (!d) return { x: e.x, y: e.y, w: 10, h: 10 };
@@ -818,7 +969,7 @@ P.neuesElement = function (typ, x, y) {
   const d = E[typ], e = { typ, x: Math.round(x), y: Math.round(y) };
   if (d.std) Object.assign(e, JSON.parse(JSON.stringify(d.std)));
   if (d.art === 'flaeche') { e.x = Math.round(x - e.w / 2); }
-  if (typ === 'plattform') delete e.h;
+  if (P.wie(typ) === 'plattform') delete e.h;
   return e;
 };
 // Hintergründe, die man pro Level wählen kann. Neue einfach hier ergänzen.
@@ -828,6 +979,10 @@ P.HINTERGRUENDE = {
   bachtal:      { name: 'Bachtal (gemalt)', bild: 'bilder/hintergrund_bachtal.webp', himmel: '#6db9dc', wiese: '#427729' },
   sonnenblumen: { name: 'Sonnenblumen-Hügel (gemalt)', bild: 'bilder/hintergrund_sonnenblumen.webp', himmel: '#f3a731', wiese: '#415f1f' },
   abendwiese:   { name: 'Abendwiese (gemalt)', bild: 'bilder/hintergrund_abendwiese.webp', himmel: '#d88995', wiese: '#414a31' },
+  winter_wiese:        { name: 'Winterwiese (gemalt)', bild: 'bilder/hintergrund_winter_wiese.webp', himmel: '#abbcd4', wiese: '#c8d4e2' },
+  winter_bachtal:      { name: 'Winter-Bachtal (gemalt)', bild: 'bilder/hintergrund_winter_bachtal.webp', himmel: '#aec6db', wiese: '#c4d2e0' },
+  winter_sonnenblumen: { name: 'Verschneiter Hof (gemalt)', bild: 'bilder/hintergrund_winter_sonnenblumen.webp', himmel: '#ccc9cb', wiese: '#a9b6c2' },
+  winter_abendwiese:   { name: 'Winterabend (gemalt)', bild: 'bilder/hintergrund_winter_abendwiese.webp', himmel: '#cc93b4', wiese: '#9aa0c0' },
   einfach:      { name: 'Einfach (gezeichnet)', bild: null },
 };
 P.STD_HINTERGRUND = 'wiese';

@@ -70,6 +70,8 @@ Pu.erstelleSpiel = function (cv, levelDaten, optionen) {
   const ctx = cv.getContext('2d');
   const level = Pu.levelVorbereiten(levelDaten) || Pu.leeresLevel();
   const WORLD_W = level.breite, WORLD_H = level.hoehe;
+  const WINTER = Pu.istWinter(level.hintergrund);   // Winterwelt: Mütze, Schneefall, Spuren im Schnee
+  const wie = e => Pu.wie(e);
 
   // ---------- Level aus Bausteinen aufbauen ----------
   const solids = [], hinten = [], gelaende = [], vorn = [], stars = [], rueckpunkte = [], zonen = [], mover = [], stationen = [], gegner = [], pilze = [];
@@ -85,22 +87,23 @@ Pu.erstelleSpiel = function (cv, levelDaten, optionen) {
     }
     if (d.fest) {
       const r = d.rechteck(e, WORLD_H); r.kletterbar = d.kletterbar; r.brennbar = !!d.brennbar; r.el = e; r.durch = !!(d.durchMoeglich && e.durch); solids.push(r);   // durch: von unten durchspringbar
+      r.kiste = wie(e) === 'holz'; r.eis = !!d.eis; r.rutschig = !!d.rutschig; r.schnee = !!d.schnee;
       if (e.bewegung && e.bewegung !== 'keine' && e.strecke) { r.x0 = r.x; r.y0 = r.y; r.vx = 0; r.vy = 0; mover.push(r); }
     }
     if (e.typ === 'todeszone') zonen.push(e);
     if (e.typ === 'station_feuer') { stationen.push(e); e._auf = 0; continue; }
     if (e.typ === 'stern') { stars.push({ x: e.x, y: e.y, got: false, pop: 0 }); continue; }
-    if (e.typ === 'holz' && e.inhalt === 'stern') stars.push({ x: e.x + e.w / 2, y: e.y + e.h / 2, got: false, pop: 0, versteckt: true, kiste: e });   // zählt mit, ist aber noch in der Kiste
+    if (wie(e) === 'holz' && e.inhalt === 'stern') stars.push({ x: e.x + e.w / 2, y: e.y + e.h / 2, got: false, pop: 0, versteckt: true, kiste: e });   // zählt mit, ist aber noch in der Kiste
     if (e.typ === 'rueckpunkt') rueckpunkte.push(e);
     if (e.typ === 'ziel') zielEl = e;
-    if (e.typ === 'sprungpilz') {                                    // fest: von der Seite kommt man nicht durch, von oben federt er
+    if (wie(e) === 'sprungpilz') {                                    // fest: von der Seite kommt man nicht durch, von oben federt er
       pilze.push(e);
       const W = Pu.PILZ.breite, top = e.y - W * 0.86;
       solids.push({ x: e.x - W / 2 + 6, y: top, w: W - 12, h: e.y - top, kletterbar: false, pilz: e, el: e });
     }
     (d.ebene === 'hinten' ? hinten : d.ebene === 'vorn' ? vorn : gelaende).push(e);
   }
-  gelaende.sort((a, b) => (b.typ === 'boden') - (a.typ === 'boden'));   // Boden zuerst: Kisten, Wände usw. stehen vor dem Gras
+  gelaende.sort((a, b) => (wie(b) === 'boden') - (wie(a) === 'boden'));   // Boden zuerst: Kisten, Wände usw. stehen vor dem Gras
   if (!start) start = { x: 200, y: WORLD_H - 200 };
   // Fester Levelrand ringsum: undurchdringlich und nicht kletterbar
   const R = 400;
@@ -280,10 +283,11 @@ Pu.erstelleSpiel = function (cv, levelDaten, optionen) {
     for (let i = 0; i < n; i++) {                              // Bretterstücke fliegen nach oben und zur Seite
       const x = s.x + Math.random() * s.w, y = s.y + Math.random() * s.h, aussen = (x - (s.x + s.w / 2)) / (s.w / 2 + 1);
       splitter.push({ x, y, vx: aussen * 160 + (Math.random() - 0.5) * 120, vy: -260 - Math.random() * 260, t: 0, life: 0.9 + Math.random() * 0.5,
-        w: 10 + Math.random() * 16, h: 5 + Math.random() * 5, dreh: Math.random() * 6, vd: (Math.random() - 0.5) * 16, hell: Math.random() < 0.5 });
+        w: 10 + Math.random() * 16, h: 5 + Math.random() * 5, dreh: Math.random() * 6, vd: (Math.random() - 0.5) * 16, hell: Math.random() < 0.5, eis: s.eis });
     }
     puff(s.x + s.w / 2, s.y + s.h / 2, 6, 0, 0.7);
-    beep(260, 90, 0.16, 'sawtooth', 0.08); setTimeout(() => beep(180, 60, 0.12, 'square', 0.05), 40);
+    if (s.eis) { beep(2400, 1200, 0.12, 'triangle', 0.07); setTimeout(() => beep(1800, 900, 0.1, 'triangle', 0.05), 50); setTimeout(() => beep(2600, 1500, 0.08, 'sine', 0.04), 110); }   // Eis klirrt
+    else { beep(260, 90, 0.16, 'sawtooth', 0.08); setTimeout(() => beep(180, 60, 0.12, 'square', 0.05), 40); }
     for (const g of gegner) {                                   // wer oben draufstand, purzelt herunter
       if (g.tot || g.weg || !g.G.laeufer) continue;
       if (Math.abs(g.y - s.y) < 4 && g.x + g.G.hit[0] / 2 > s.x && g.x - g.G.hit[0] / 2 < s.x + s.w) gegnerBesiegt(g, -520);
@@ -319,6 +323,10 @@ Pu.erstelleSpiel = function (cv, levelDaten, optionen) {
   function zeichneKistenReste() {
     splitter.forEach(p => {
       ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, (p.life - p.t) * 4)); ctx.translate(p.x, p.y); ctx.rotate(p.dreh);
+      if (p.eis) {                                             // Eissplitter: spitze, helle Scherben
+        ctx.fillStyle = p.hell ? 'rgba(235,250,255,0.95)' : 'rgba(170,220,245,0.9)'; ctx.strokeStyle = 'rgba(80,140,185,0.8)'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(-p.w / 2, p.h / 2); ctx.lineTo(0, -p.h * 0.9); ctx.lineTo(p.w / 2, p.h / 2); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); return;
+      }
       ctx.fillStyle = p.hell ? '#d7a05e' : '#a8713c'; ctx.strokeStyle = '#6e4625'; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.rect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.fill(); ctx.stroke(); ctx.restore();
     });
@@ -328,6 +336,75 @@ Pu.erstelleSpiel = function (cv, levelDaten, optionen) {
       ctx.beginPath(); ctx.moveTo(0, -r * 1.6); ctx.quadraticCurveTo(0, 0, r * 1.6, 0); ctx.quadraticCurveTo(0, 0, 0, r * 1.6); ctx.quadraticCurveTo(0, 0, -r * 1.6, 0); ctx.quadraticCurveTo(0, 0, 0, -r * 1.6); ctx.fill();
       ctx.restore();
     });
+  }
+
+  // ---------- Winter: Schneefall, aufgewirbelter Schnee, Spuren ----------
+  const flocken = [], schneeTeile = [], spuren = [];
+  let wind = 0, boe = 0, boeT = 4, spurWeg = 0, spurSeite = 1;
+  if (WINTER) for (let i = 0; i < 120; i++) {
+    const z = 0.25 + Math.random() * 0.85;                    // z < 0,6: weit hinten, sonst vorn bei Puschel
+    flocken.push({ x: Math.random() * VIEW_W, y: Math.random() * VIEW_H, z, vx: 0, ph: Math.random() * 6, r: 1 + z * 2.4 });
+  }
+  function schneeWolke(x, y, n, dir) {
+    for (let i = 0; i < n; i++) schneeTeile.push({ x: x + (Math.random() - 0.5) * 30, y: y - 4 - Math.random() * 8,
+      vx: (dir || 0) * (30 + Math.random() * 90) + (Math.random() - 0.5) * 130, vy: -60 - Math.random() * 170,
+      t: 0, life: 0.5 + Math.random() * 0.6, r: 2 + Math.random() * 3.5 });
+  }
+  function winterUpdate(dt) {
+    if (!WINTER) return;
+    // Wind: sanftes Schwanken, ab und zu eine Böe
+    boeT -= dt; if (boeT <= 0) { boe = (Math.random() < 0.5 ? -1 : 1) * (50 + Math.random() * 60); boeT = 6 + Math.random() * 8; }
+    boe *= Math.pow(0.35, dt); wind = Math.sin(zeit * 0.4) * 18 + boe;
+    const px = P.x - camX, py = P.y - P.h / 2 - camY;          // Puschel auf dem Bildschirm
+    for (const f of flocken) {
+      f.ph += dt * (1 + f.z);
+      if (f.z > 0.6) {                                          // vorne: Puschel wirbelt die Flocken weg
+        const dx = f.x - px, dy = f.y - py, d2 = dx * dx + dy * dy;
+        if (d2 < 75 * 75) { const d = Math.sqrt(d2) + 1, k = (1 - d / 75) * 900 * dt; f.vx += dx / d * k + P.vx * 0.9 * dt * 6 * (1 - d / 75); f.y += dy / d * k * dt * 2; }
+      }
+      f.vx *= Math.pow(0.25, dt);
+      f.x += (wind * f.z + f.vx + Math.sin(f.ph) * 10 * f.z) * dt;
+      f.y += (18 + 38 * f.z) * dt;
+      if (f.y > VIEW_H + 6) { f.y = -6; f.x = Math.random() * VIEW_W; f.vx = 0; }
+      if (f.x < -10) f.x += VIEW_W + 20; else if (f.x > VIEW_W + 10) f.x -= VIEW_W + 20;
+    }
+    // Schnee aufwirbeln beim Laufen, Spuren hinterlassen
+    const imSchnee = P.onGround && P.boden && P.boden.schnee && (P.state === 'normal' || P.state === 'ziel');
+    if (imSchnee && Math.abs(P.vx) > 110 && Math.random() < Math.abs(P.vx) / RUN * 26 * dt)
+      schneeWolke(P.x - Math.sign(P.vx) * 22, P.y, 1, -Math.sign(P.vx) * 0.6);
+    if (imSchnee && Math.abs(P.vx) > 20) {
+      spurWeg += Math.abs(P.vx) * dt;
+      if (spurWeg > 30) { spurWeg = 0; spurSeite = -spurSeite; spuren.push({ x: P.x + spurSeite * 7, y: P.boden.y, t: 0, b: P.boden }); if (spuren.length > 70) spuren.shift(); }
+    }
+    for (let i = spuren.length - 1; i >= 0; i--) { const s = spuren[i]; s.t += dt; if (s.t > 7 || s.b.weg) spuren.splice(i, 1); }
+    for (let i = schneeTeile.length - 1; i >= 0; i--) { const p = schneeTeile[i];
+      p.t += dt; p.vy += 420 * dt; p.vx *= Math.pow(0.2, dt); p.x += (p.vx + wind * 0.5) * dt; p.y += p.vy * dt;
+      if (p.t > p.life) schneeTeile.splice(i, 1); }
+  }
+  function zeichneFlocken(vorne) {
+    if (!WINTER) return;
+    ctx.save(); ctx.fillStyle = '#ffffff';
+    for (const f of flocken) {
+      if ((f.z > 0.6) !== vorne) continue;
+      ctx.globalAlpha = vorne ? 0.9 : 0.45 + 0.4 * f.z;
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 7); ctx.fill();
+    }
+    ctx.restore();
+  }
+  function zeichneSchneeImWeltbild() {
+    if (!WINTER) return;
+    for (const s of spuren) {                                   // Fußspuren im Schnee verblassen langsam
+      const a = Math.min(1, s.t * 6) * Math.max(0, 1 - s.t / 7);
+      ctx.fillStyle = `rgba(120,150,190,${0.45 * a})`; ctx.beginPath(); ctx.ellipse(s.x, s.b.y + 1 + (s.b.vy !== undefined ? 0 : 0), 8, 3, 0, 0, 7); ctx.fill();
+    }
+  }
+  function zeichneSchneeTeile() {
+    for (const p of schneeTeile) {
+      ctx.globalAlpha = Math.max(0, 1 - p.t / p.life);
+      ctx.fillStyle = '#ffffff'; ctx.strokeStyle = 'rgba(140,170,205,0.6)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
   }
 
   function feuerAus() { if (P.form === 'feuer' && P.state !== 'nest') verwandeln('normal'); }
@@ -410,13 +487,14 @@ Pu.erstelleSpiel = function (cv, levelDaten, optionen) {
     const jumpHeld = keys.jump || keys.up || held('jump');
     const dir = (right ? 1 : 0) - (left ? 1 : 0);
     const air = !P.onGround;
+    const glatt = !air && P.boden && P.boden.rutschig;       // Eis: langsam anlaufen, lange rutschen
     if (P.ctrlLock <= 0 && dir) {
       const turning = P.vx * dir < 0;
-      const a = air ? AIR_ACC : ACC * (turning ? TURN_BOOST : 1);
+      const a = air ? AIR_ACC : glatt ? ACC * 0.28 : ACC * (turning ? TURN_BOOST : 1);
       if (P.vx * dir < RUN) P.vx = dir > 0 ? Math.min(RUN, P.vx + a * dt) : Math.max(-RUN, P.vx - a * dt);
       P.face = dir;
     } else if (P.ctrlLock <= 0) {
-      const f = (air ? AIR_DRAG : FRICT) * dt;
+      const f = (air ? AIR_DRAG : glatt ? FRICT * 0.12 : FRICT) * dt;
       P.vx = Math.abs(P.vx) <= f ? 0 : P.vx - Math.sign(P.vx) * f;
     }
     if (Math.abs(P.vx) > RUN) {                       // Überschuss (Wandsprung) baut sich sanft ab
@@ -465,7 +543,7 @@ Pu.erstelleSpiel = function (cv, levelDaten, optionen) {
         const ueber = Math.min(P.x + P.w / 2, s.x + s.w) - Math.max(P.x - P.w / 2, s.x);
         if (ueber > kopfUeber) { kopf = s; kopfUeber = ueber; }
         P.y = s.y + s.h + P.h; P.vy = 0; } }
-    if (kopf && fallV < -120 && kopf.brennbar && !kopf.el.ganz && kopf.brand === undefined && !kopf.weg) kisteZerbrechen(kopf);   // von unten gegen die Holzkiste
+    if (kopf && fallV < -120 && kopf.kiste && !kopf.el.ganz && kopf.brand === undefined && !kopf.weg) kisteZerbrechen(kopf);   // von unten gegen die Holzkiste
     if (!P.onGround && P.vy >= 0) {                  // steht er genau auf einer Kante? Dann zählt das als Boden
       const fuss = { x: P.x - P.w / 2, y: P.y - 1, w: P.w, h: 1.5 };
       for (const s of solids) if (overlaps(fuss, s) && Math.abs(P.y - s.y) < 0.5 && !(P.durchT > 0 && s === P.durchIgnore)) { P.y = s.y; P.vy = 0; P.onGround = true; P.boden = s; P.flammenstoss = false; break; }
@@ -474,6 +552,7 @@ Pu.erstelleSpiel = function (cv, levelDaten, optionen) {
       const k = Math.min(1, fallV / 1100);
       P.sx = 1 + 0.38 * k; P.sy = 1 - 0.32 * k;
       if (k > 0.6) { puff(P.x - 20, P.y - 6, 4, -1, 0.4); puff(P.x + 20, P.y - 6, 4, 1, 0.4); }
+      if (WINTER && P.boden && P.boden.schnee) schneeWolke(P.x, P.y, 6 + Math.round(10 * k), 1);
       beep(180, 90, 0.1, 'sine', 0.1 * k + 0.03);
     }
     if (wasGround && !P.onGround && P.vy >= 0) P.coyote = 0.1;
@@ -631,6 +710,7 @@ Pu.erstelleSpiel = function (cv, levelDaten, optionen) {
     kamera(dt);
     feuerUpdate(dt);
     kistenUpdate(dt);
+    winterUpdate(dt);
     P.feuerHinweis = (P.feuerHinweis || 0) - dt;
     for (const r of rueckpunkte) {                            // Rücksetzpunkte
       if (!r._aktiv && Math.abs(r.x - P.x) < 40 && P.y > r.y - 90 && P.y < r.y + 30) {
@@ -694,20 +774,31 @@ Pu.erstelleSpiel = function (cv, levelDaten, optionen) {
       }
       const G = g.G;
       if (G.laeufer) {
-        const tf = g.e.tempo ? [0, 0.5, 0.75, 1, 1.35, 1.7][g.e.tempo] : 1, hw = G.hit[0] / 2, v = G.tempo * tf;   // Tempo aus dem Editor
+        const tf = g.e.tempo ? [0, 0.5, 0.75, 1, 1.35, 1.7][g.e.tempo] : 1, hw = G.hit[0] / 2; let v = G.tempo * tf;   // Tempo aus dem Editor
         const dreht = g.wendeT < 1;                              // beim Umdrehen kurz stehen bleiben
+        if (G.sprung) {                                          // Fuchs: ab und zu ein Mäuselsprung nach vorn
+          if (g.sprungT === undefined) g.sprungT = 1.5 + Math.random() * 2;
+          if (g.luft) v *= 1.9;
+          else if (!dreht && g.vy === 0 && (g.sprungT -= dt) <= 0) {
+            const ziel = { x: g.x + g.dir * 120 - 1, y: g.y + 1, w: 2, h: 8 };   // nur springen, wenn dort Boden ist
+            const frei = !solids.some(s => !s.durch && overlaps({ x: Math.min(g.x, ziel.x), y: g.y - 150, w: 120, h: 140 }, s));   // nichts im Weg, keine Decke
+            if (solids.some(s => overlaps(ziel, s)) && frei) { g.vy = -620; g.luft = true; }
+            g.sprungT = 2.2 + Math.random() * 2.5;
+          }
+        }
         g.lauf += ((dreht ? 0 : 1) - g.lauf) * Math.min(1, dt * 5);
-        g.phase += dt * (g.typ === 'schnecke' ? 3 : g.typ === 'igel' ? 11 : 15) * g.lauf * (0.4 + 0.6 * tf);
+        g.phase += dt * (g.typ === 'schnecke' ? 3 : g.typ === 'igel' || g.typ === 'fuchs' ? 11 : g.typ === 'hase' ? 13 : 15) * g.lauf * (0.4 + 0.6 * tf);
         let nx = g.x + g.dir * v * dt * (dreht ? 0 : Math.min(1, g.lauf * 1.4));   // läuft weich wieder an
         g.vy = Math.min(g.vy + GRAV * dt, 1400); let ny = g.y + g.vy * dt, steht = false;
         for (const s of solids) {                              // auf festem Grund landen (auch auf Plattformen)
           if (nx + hw > s.x && nx - hw < s.x + s.w && g.y <= s.y + 3 + Math.max(0, -(s.vy || 0) * dt) && ny >= s.y) { ny = s.y; g.vy = 0; steht = true; g.boden = s; }
         }
         if (steht && g.boden && g.boden.vx !== undefined && mover.includes(g.boden)) { nx += g.boden.vx * dt; }   // fährt mit
+        if (g.luft && steht) { g.luft = false; if (WINTER && g.boden && g.boden.schnee) schneeWolke(nx + g.dir * 20, ny, 10, g.dir); }   // landet im Schnee
         const vorn = { x: g.dir > 0 ? nx + hw : nx - hw - 2, y: ny - G.hit[1] + 6, w: 2, h: G.hit[1] - 10 };
         const fuss = { x: nx + g.dir * (hw - 2) - 1, y: ny + 1, w: 2, h: 8 };
         const wand = solids.some(s => !s.durch && overlaps(vorn, s)) || nx - hw < 0 || nx + hw > WORLD_W;
-        const kante = steht && !solids.some(s => overlaps(fuss, s));
+        const kante = steht && !g.luft && !solids.some(s => overlaps(fuss, s));
         if (!dreht && (wand || kante)) umdrehen(g, -g.dir); else g.x = nx;
         g.y = ny;
         if (g.y > WORLD_H + 200) g.weg = true;
@@ -864,6 +955,15 @@ Pu.erstelleSpiel = function (cv, levelDaten, optionen) {
     ctx.fillStyle = '#fff'; ctx.fillText(msg, VIEW_W / 2, y + 1); ctx.textAlign = 'left';
   }
 
+  // Grüne Strickmütze mit Bommel (Winterwelt). Lage in Pixeln des jeweiligen Puschel-Bildes.
+  const MUETZE = { vorn: { x: 20.4, y: -79.0, w: 274.7, h: 196.3, tex: 'muetzeVorn' }, seite: { x: -16.2, y: -61.1, w: 210.8, h: 165.4, tex: 'muetzeSeite' } };
+  function muetze(art, x0, y0, kx, ky) {
+    const m = MUETZE[art], t = Pu.TEXTUREN[m.tex]; if (!t || !t.bild || !t.bild.complete || !t.bild.naturalWidth) return;
+    const w = m.w * kx, h = m.h * ky, x = x0 + m.x * kx, y = y0 + m.y * ky;
+    const wipp = Math.sin(T * 9) * Math.min(1, Math.abs(P.vx) / RUN) * 0.03 + Math.max(-0.08, Math.min(0.08, P.vy / 9000));   // Bommel wippt beim Laufen und Springen
+    ctx.save(); ctx.translate(x + w / 2, y + h * 0.85); ctx.rotate(wipp); ctx.translate(-(x + w / 2), -(y + h * 0.85));
+    ctx.drawImage(scharf(t.bild, w * Math.abs(ctx.getTransform().a) * 1.1), x, y, w, h); ctx.restore();
+  }
   function drawPuschel(px) {
     const wA = P.walkAmt, ph = P.phase;
     const va = Math.min(1, Math.abs(P.viewS));
@@ -897,6 +997,7 @@ Pu.erstelleSpiel = function (cv, levelDaten, optionen) {
       const img = blinking ? BILDER.vornBlinzeln : BILDER.vorn;
       ctx.save(); ctx.globalAlpha = frontA; ctx.translate(sg * va * 9, -bob * DS);
       if (img.complete) ctx.drawImage(scharf(img, FRONT_W * scale * dpr * 1.1), -FRONT_W / 2, -FRONT_FEET, FRONT_W, FRONT_H);
+      if (WINTER) muetze('vorn', -FRONT_W / 2, -FRONT_FEET, FRONT_W / 320, FRONT_H / 310);
       ctx.restore();
     }
     if (sideA > 0.01) {
@@ -919,6 +1020,7 @@ Pu.erstelleSpiel = function (cv, levelDaten, optionen) {
       foot(0, 22, 56, 26, false);
       const img = blinking ? BILDER.seiteBlinzeln : BILDER.seite;
       if (img.complete) ctx.drawImage(scharf(img, IMG_W * DS * scale * dpr * 1.1), -IMG_W / 2, -IMG_H - bob + 2, IMG_W, IMG_H);
+      if (WINTER) muetze('seite', -IMG_W / 2, -IMG_H - bob + 2, 1, 1);
       ctx.restore();
     }
     ctx.restore();
@@ -1003,12 +1105,14 @@ Pu.erstelleSpiel = function (cv, levelDaten, optionen) {
 
     if (!Pu.zeichneHintergrund(ctx, VIEW_W, VIEW_H, cam, camYr - camYstart, level.hintergrund))
       Pu.zeichneHimmel(ctx, VIEW_W, VIEW_H, cam, T, clouds, WORLD_W, false, camYr - camYstart);
+    zeichneFlocken(false);
 
     const info = { T, editor: false, levelH: WORLD_H };
     ctx.save(); ctx.translate(-cam, -camYr);
     const sichtbar = e => { if (e._weg) return false; const g = Pu.grenzen(e, WORLD_H); return g.x < cam + VIEW_W + 50 && g.x + g.w > cam - 50 && g.y < camYr + VIEW_H + 50 && g.y + g.h > camYr - 50; };
     hinten.forEach(e => sichtbar(e) && ELEMENTE[e.typ].zeichnen(ctx, e, info));
     gelaende.forEach(e => sichtbar(e) && ELEMENTE[e.typ].zeichnen(ctx, e, info));
+    zeichneSchneeImWeltbild();
     vorn.forEach(e => sichtbar(e) && ELEMENTE[e.typ].zeichnen(ctx, e, info));
     stars.forEach(st => {
       if (st.versteckt) return;
@@ -1030,7 +1134,7 @@ Pu.erstelleSpiel = function (cv, levelDaten, optionen) {
     gegner.forEach(g => {
       if (g.weg) return; const b = gegnerBox(g);
       if (b.x > cam + VIEW_W + 80 || b.x + b.w < cam - 80 || b.y > camYr + VIEW_H + 80 || b.y + b.h < camYr - 120) return;
-      Pu.zeichneGegner(ctx, g.typ, g.x, g.y, T, { phase: g.phase, wende: g.wende, dreh: g.dreh, lauf: g.lauf, hop: g.hop });
+      Pu.zeichneGegner(ctx, g.typ, g.x, g.y, T, { phase: g.phase, wende: g.wende, dreh: g.dreh, lauf: g.lauf, hop: g.hop, luft: g.luft ? g.vy : 0 });
     });
     const blinkt = P.schutz > 0 && Math.floor(P.schutz * 10) % 2 === 0;
     if (blinkt) ctx.globalAlpha = 0.35;
@@ -1062,7 +1166,7 @@ Pu.erstelleSpiel = function (cv, levelDaten, optionen) {
     zeichneKistenReste();
     parts.forEach(p => { ctx.globalAlpha = Math.max(0, 1 - p.t / p.life) * 0.9;
       if (p.asche) { ctx.fillStyle = '#3b2b22'; ctx.fillRect(p.x - p.r, p.y - p.r * 0.6, p.r * 2, p.r * 1.2); return; }
-      ctx.fillStyle = p.feuer ? '#ffb347' : '#f1e2cf'; ctx.strokeStyle = p.feuer ? 'rgba(220,80,30,0.5)' : 'rgba(150,120,95,0.35)'; ctx.lineWidth = 1.2;
+      ctx.fillStyle = p.feuer ? '#ffb347' : WINTER ? '#ffffff' : '#f1e2cf'; ctx.strokeStyle = p.feuer ? 'rgba(220,80,30,0.5)' : WINTER ? 'rgba(140,170,205,0.5)' : 'rgba(150,120,95,0.35)'; ctx.lineWidth = 1.2;
       ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); ctx.stroke(); });
     ctx.globalAlpha = 1;
     if (funken.length) {                                      // Funken: kräftig gefärbt, damit man sie auch vor hellem Himmel sieht
@@ -1081,7 +1185,9 @@ Pu.erstelleSpiel = function (cv, levelDaten, optionen) {
       gg.addColorStop(0, P.form === 'feuer' ? `rgba(255,200,90,${0.7 * P.wandel})` : `rgba(255,255,255,${0.7 * P.wandel})`); gg.addColorStop(1, 'rgba(255,160,60,0)');
       ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(P.x, P.y - P.h / 2, r, 0, 7); ctx.fill(); ctx.restore();
     }
+    zeichneSchneeTeile();
     ctx.restore();
+    zeichneFlocken(true);
 
     // Anzeige oben links
     const hp = Math.sin(hudPop * Math.PI) * hudPop;            // kurzes Aufhüpfen, wenn ein Stern ankommt

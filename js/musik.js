@@ -19,7 +19,8 @@ const STUECKE = {
   sonnenblumen: { datei: 'musik/musik_sonnenblumen.mp3', samples: 3527557 },
 };
 // Startbildschirm und Hintergründe → Musik. Fehlt ein Stück noch, läuft die Blumenwiese.
-const ZUORDNUNG = { start: 'start', wiese: 'wiese', sonnenblumen: 'sonnenblumen', bachtal: 'bachtal', abendwiese: 'abendwiese' };
+const ZUORDNUNG = { start: 'start', wiese: 'wiese', sonnenblumen: 'sonnenblumen', bachtal: 'bachtal', abendwiese: 'abendwiese',
+  winter_wiese: 'winter', winter_bachtal: 'winter', winter_sonnenblumen: 'winter', winter_abendwiese: 'winterabend' };
 const ERSATZ = 'wiese';
 const LAUTSTAERKE = 0.55;        // Musik leiser als die Geräusche beim Springen und Sammeln
 const UEBERBLENDEN = 0.8;        // Sekunden beim Wechsel zwischen zwei Stücken

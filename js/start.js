@@ -19,7 +19,7 @@ const merken = () => { try { localStorage.setItem(SPEICHER, JSON.stringify(forts
 const schluessel = i => LEVELS[i].name || ('Level ' + (i + 1));
 const stand = i => fortschritt[schluessel(i)] || {};
 const frei = i => i === 0 || !!stand(i - 1).geschafft;                 // das nächste Level wird freigespielt
-const sterneIn = l => l.elemente.filter(e => e.typ === 'stern').length;
+const sterneIn = l => l.elemente.filter(e => e.typ === 'stern' || (e.inhalt === 'stern' && Pu.wie(e) === 'holz')).length;   // auch Sterne in Kisten und Eisblöcken
 const anzeigeName = (n, i) => (n || 'Level ' + (i + 1)).replace(/^\s*\d+[\s._-]*/, '') || ('Level ' + (i + 1));   // „01 Wiese“ → „Wiese“
 const esc = t => String(t).replace(/[&<>"]/g, z => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[z]);
 
@@ -37,7 +37,7 @@ function baueAuswahl() {
   const liste = $('levelListe'); liste.innerHTML = '';
   LEVELS.forEach((l, i) => {
     const f = stand(i), offen = frei(i), gesamt = sterneIn(l), b = document.createElement('button');
-    b.className = 'karte' + (offen ? '' : ' zu') + (f.geschafft ? ' geschafft' : '');
+    b.className = 'karte' + (offen ? '' : ' zu') + (f.geschafft ? ' geschafft' : '') + (Pu.istWinter && Pu.istWinter(l.hintergrund) ? ' winter' : '');
     let sterne = '';
     if (gesamt && gesamt <= 6) for (let k = 0; k < gesamt; k++) sterne += `<img src="bilder/stern.webp" alt="" class="${k < (f.sterne || 0) ? '' : 'leer'}">`;
     else if (gesamt) sterne = `<img src="bilder/stern.webp" alt="">&nbsp;${f.sterne || 0} / ${gesamt}`;

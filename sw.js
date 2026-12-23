@@ -4,7 +4,7 @@
 //  Mit Internet holt er immer die neueste Fassung (z. B. neue Level),
 //  ohne Internet nimmt er die gespeicherte.
 // =====================================================================
-const CACHE = 'puschel-v2';
+const CACHE = 'puschel-v3';
 const DATEIEN = [
   './', './spiel.html', './manifest.webmanifest',
   './css/spiel.css',
@@ -16,7 +16,11 @@ const DATEIEN = [
       'gras_kante', 'hintergrund_abendwiese', 'hintergrund_bachtal', 'hintergrund_sonnenblumen', 'hintergrund_wiese',
       'igel', 'igel_vorn', 'kaefer', 'kaefer_vorn', 'kiste', 'nest_hinten', 'nest_vorn',
       'puschel_seite', 'puschel_seite_blinzeln', 'puschel_vorn', 'puschel_vorn_blinzeln',
-      'schnecke', 'schnecke_vorn', 'sprungpilz', 'stein', 'stern'].map(n => './bilder/' + n + '.webp'),
+      'schnecke', 'schnecke_vorn', 'sprungpilz', 'stein', 'stern',
+      // Welt 2 – Winter
+      'hintergrund_winter_wiese', 'hintergrund_winter_bachtal', 'hintergrund_winter_sonnenblumen', 'hintergrund_winter_abendwiese',
+      'erde_winter', 'stein_winter', 'schnee_kante', 'eisblock', 'tanne', 'sprungpilz_winter',
+      'hase', 'hase_vorn', 'eule', 'eule_vorn', 'fuchs', 'fuchs_vorn', 'muetze_vorn', 'muetze_seite'].map(n => './bilder/' + n + '.webp'),
 ];
 
 self.addEventListener('install', ev => {

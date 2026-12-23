@@ -73,6 +73,11 @@ button { font: inherit; cursor: pointer; border: none; touch-action: manipulatio
 .karte .sterne img { width: 28px; height: 28px; }
 .karte .sterne img.leer { filter: grayscale(1); opacity: 0.3; }
 .karte .punkte { font-size: 15px; font-weight: 700; color: #4b63c9; }
+.karte.winter { background: #f4faff; border-color: #9fcbee; box-shadow: 0 6px 0 #6c9fcc, 0 10px 18px rgba(0, 0, 0, 0.15); position: relative; }
+.karte.winter:active { box-shadow: 0 2px 0 #6c9fcc; }
+.karte.winter .nr { background: linear-gradient(#9fdcff, #3f8fd0); }
+.karte.winter.geschafft .nr { background: linear-gradient(#ffd25a, #f0a020); }
+.karte.winter::after { content: "❄"; position: absolute; top: 10px; right: 16px; font-size: 26px; color: #7fb6e2; }
 .karte.zu { background: #ece7dc; border-color: #cfc6b4; box-shadow: 0 6px 0 #b9af9a; cursor: default; }
 .karte.zu .nr { background: #b9b2a4; font-size: 32px; }
 .karte.zu .name, .karte.zu .sterne { opacity: 0.55; }
