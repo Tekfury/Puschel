@@ -4,7 +4,7 @@
 //  Mit Internet holt er immer die neueste Fassung (z. B. neue Level),
 //  ohne Internet nimmt er die gespeicherte.
 // =====================================================================
-const CACHE = 'puschel-v5';
+const CACHE = 'puschel-v6';
 const DATEIEN = [
   './', './spiel.html', './manifest.webmanifest',
   './css/spiel.css',

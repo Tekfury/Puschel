@@ -50,6 +50,7 @@ const ACC = 2000,       // Beschleunigen am Boden
       AIR_DRAG = 140,   // Luftwiderstand ohne Eingabe (Schwung bleibt fast erhalten)
       OVER_DRAG = 380;  // Bremsen über Laufgeschwindigkeit (z. B. nach Wandsprung)
 const WALL_MIN_H = 60;  // ab dieser Höhe kann Puschel an einer Seite kleben
+const STUFE_MAX = 200;   // bis zu dieser Höhe steigt Puschel einfach eine Stufe hinunter
 
 // ---------- Ton (im Code erzeugt) ----------
 let ac = null;
@@ -470,6 +471,11 @@ Pu.erstelleSpiel = function (cv, levelDaten, optionen) {
     if (!P.hintShown) { P.hint = 5; P.hintShown = true; }
   }
   function detach(blockSame) { P.lastWall = P.wall; P.stickBlock = blockSame ? 0.22 : 0; P.state = 'normal'; P.wall = null; }
+  // Kleine Stufe (Hügel, Mulde, Dach zur Gasse): direkt darunter liegt fester Boden – dann einfach hinuntersteigen statt um die Kante zu rollen
+  function stufeDarunter(vb, richtung) {
+    const x0 = richtung > 0 ? vb.x + vb.w : vb.x - P.w, x1 = x0 + P.w;
+    return solids.some(s => s !== vb && !s.durch && s.x < x1 && s.x + s.w > x0 && s.y > vb.y && s.y - vb.y <= STUFE_MAX);
+  }
   // Über eine Kante laufen: der weiße Puschel rollt um die Kante und klebt an der Seitenwand
   function umrunden(s, seite) {   // seite: -1 = Wand links von Puschel (rechte Kante), +1 = Wand rechts (linke Kante)
     P.state = 'kante'; P.side = seite; P.face = -seite;            // Blick nach unten
@@ -559,8 +565,8 @@ Pu.erstelleSpiel = function (cv, levelDaten, optionen) {
     // weißer Puschel läuft über die Kante eines kletterbaren Blocks: nicht fallen, sondern drumherum an die Wand
     const vb = vorherBoden;
     if (wasGround && !P.onGround && P.vy >= 0 && P.form === 'normal' && vb && vb.kletterbar && !vb.rand && vb.h >= WALL_MIN_H && vb.x0 === undefined) {
-      if (P.x > vb.x + vb.w) { umrunden(vb, -1); return; }       // über die rechte Kante
-      if (P.x < vb.x) { umrunden(vb, 1); return; }               // über die linke Kante
+      if (P.x > vb.x + vb.w && !stufeDarunter(vb, 1)) { umrunden(vb, -1); return; }    // über die rechte Kante
+      if (P.x < vb.x && !stufeDarunter(vb, -1)) { umrunden(vb, 1); return; }           // über die linke Kante
     }
     if (P.boden) P.letzterBoden = P.boden; else if (P.coyote <= 0) P.letzterBoden = null;
 
