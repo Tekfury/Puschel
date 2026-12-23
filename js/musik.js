@@ -17,10 +17,14 @@ const STUECKE = {
   start:        { datei: 'musik/musik_start.mp3',        samples: 2256607 },
   wiese:        { datei: 'musik/musik_wiese.mp3',        samples: 3492998 },
   sonnenblumen: { datei: 'musik/musik_sonnenblumen.mp3', samples: 3527557 },
+  winter_wiese: { datei: 'musik/musik_winter_wiese.mp3', samples: 1961508 },
+  winter_hof:   { datei: 'musik/musik_winter_hof.mp3',   samples: 1638399 },
+  winter_bach:  { datei: 'musik/musik_winter_bach.mp3',  samples: 2710258 },
+  winter_abend: { datei: 'musik/musik_winter_abend.mp3', samples: 3887134 },
 };
 // Startbildschirm und Hintergründe → Musik. Fehlt ein Stück noch, läuft die Blumenwiese.
 const ZUORDNUNG = { start: 'start', wiese: 'wiese', sonnenblumen: 'sonnenblumen', bachtal: 'bachtal', abendwiese: 'abendwiese',
-  winter_wiese: 'winter', winter_bachtal: 'winter', winter_sonnenblumen: 'winter', winter_abendwiese: 'winterabend' };
+  winter_wiese: 'winter_wiese', winter_bachtal: 'winter_bach', winter_sonnenblumen: 'winter_hof', winter_abendwiese: 'winter_abend' };
 const ERSATZ = 'wiese';
 const LAUTSTAERKE = 0.55;        // Musik leiser als die Geräusche beim Springen und Sammeln
 const UEBERBLENDEN = 0.8;        // Sekunden beim Wechsel zwischen zwei Stücken

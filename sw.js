@@ -4,13 +4,14 @@
 //  Mit Internet holt er immer die neueste Fassung (z. B. neue Level),
 //  ohne Internet nimmt er die gespeicherte.
 // =====================================================================
-const CACHE = 'puschel-v3';
+const CACHE = 'puschel-v4';
 const DATEIEN = [
   './', './spiel.html', './manifest.webmanifest',
   './css/spiel.css',
   './js/elemente.js', './js/spiel.js', './js/start.js',
   './levels/alle_level.js', './js/musik.js',
   './musik/musik_start.mp3', './musik/musik_wiese.mp3', './musik/musik_sonnenblumen.mp3',
+  './musik/musik_winter_wiese.mp3', './musik/musik_winter_hof.mp3', './musik/musik_winter_bach.mp3', './musik/musik_winter_abend.mp3',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon.png',
   ...['baum', 'biene', 'biene_vorn', 'erde', 'fahnen_stern', 'feuer_seite', 'feuer_seite_blinzeln', 'feuer_vorn', 'feuer_vorn_blinzeln',
       'gras_kante', 'hintergrund_abendwiese', 'hintergrund_bachtal', 'hintergrund_sonnenblumen', 'hintergrund_wiese',
