@@ -962,7 +962,8 @@ Pu.erstelleSpiel = function (cv, levelDaten, optionen) {
     const w = m.w * kx, h = m.h * ky, x = x0 + m.x * kx, y = y0 + m.y * ky;
     const wipp = Math.sin(T * 9) * Math.min(1, Math.abs(P.vx) / RUN) * 0.03 + Math.max(-0.08, Math.min(0.08, P.vy / 9000));   // Bommel wippt beim Laufen und Springen
     ctx.save(); ctx.translate(x + w / 2, y + h * 0.85); ctx.rotate(wipp); ctx.translate(-(x + w / 2), -(y + h * 0.85));
-    ctx.drawImage(scharf(t.bild, w * Math.abs(ctx.getTransform().a) * 1.1), x, y, w, h); ctx.restore();
+    const M = ctx.getTransform();                       // Maßstab auch bei Drehung (an der Wand) richtig bestimmen
+    ctx.drawImage(scharf(t.bild, w * Math.hypot(M.a, M.b) * 1.1), x, y, w, h); ctx.restore();
   }
   function drawPuschel(px) {
     const wA = P.walkAmt, ph = P.phase;

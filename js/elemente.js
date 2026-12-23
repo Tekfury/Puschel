@@ -154,6 +154,8 @@ const TEX = P.TEXTUREN = {
   fuchs: { quelle: 'bilder/fuchs.webp' },
   haseVorn: { quelle: 'bilder/hase_vorn.webp' },
   euleVorn: { quelle: 'bilder/eule_vorn.webp' },
+  eule2: { quelle: 'bilder/eule_2.webp' }, eule3: { quelle: 'bilder/eule_3.webp' },            // Flügelschlag: Mitte, unten
+  euleVorn2: { quelle: 'bilder/eule_vorn_2.webp' }, euleVorn3: { quelle: 'bilder/eule_vorn_3.webp' },
   fuchsVorn: { quelle: 'bilder/fuchs_vorn.webp' },
   muetzeVorn: { quelle: 'bilder/muetze_vorn.webp' },
   muetzeSeite: { quelle: 'bilder/muetze_seite.webp' },
@@ -742,14 +744,16 @@ const GEGNER = P.GEGNER = {
               beschreibung: 'Hoppelt hin und her und dreht an Kanten und Wänden um. Draufspringen: er purzelt in den Schnee (+50 Punkte). Berühren: zurück zur letzten Fahne. Tempo im Infofeld.' },
   fuchs:    { punkte: 50, name: 'Fuchs', breite: 90, tempo: 58, hit: [64, 44], laeufer: true, stampfbar: false, sprung: true,
               beschreibung: 'Schnürt hin und her und macht ab und zu einen Mäuselsprung in den Schnee. Zu flink zum Draufspringen – drüberspringen! Berühren: zurück zur letzten Fahne. Tempo im Infofeld.' },
-  eule:     { punkte: 50, name: 'Schneeeule', breite: 82, tempo: 0, hit: [56, 40], laeufer: false, stampfbar: true,
+  eule:     { punkte: 50, name: 'Schneeeule', breite: 88, tempo: 0, hit: [56, 40], laeufer: false, stampfbar: true,
               beschreibung: 'Fliegt hin und her oder auf und ab – Strecke und Tempo im Infofeld. Draufspringen: sie purzelt weg (+50 Punkte). Berühren: zurück zur letzten Fahne.' },
 };
 // z: { phase, lauf (0..1), wende (-1..1, Blickrichtung mit Drehung), dreh (Purzeln), schatten }
 P.zeichneGegner = function (ctx, typ, x, y, T, z) {
   const G = GEGNER[typ], t = TEX[typ]; z = z || {};
   if (!bereit(t)) { ctx.fillStyle = '#8e5bc2'; ctx.beginPath(); ctx.arc(x, y - 18, 18, 0, 7); ctx.fill(); return; }
-  const img = t.bild, W = G.breite, H = W * img.naturalHeight / img.naturalWidth;
+  let img = t.bild; const W = G.breite, H = W * img.naturalHeight / img.naturalWidth;
+  let schlag = 0;                                        // Eule: Flügelschlag oben – Mitte – unten – Mitte
+  if (typ === 'eule') { schlag = [0, 1, 2, 1][Math.floor((T * 2.4 + x * 0.004) * 4) % 4]; const tf = TEX['eule' + (schlag ? schlag + 1 : '')]; if (schlag && bereit(tf)) img = tf.bild; }
   const ph = z.phase != null ? z.phase : T * 8, lauf = z.lauf != null ? z.lauf : 1, wende = z.wende != null ? z.wende : -1;
   ctx.save(); ctx.translate(x, y);
   if (z.schatten !== false && G.laeufer && !z.dreh) {
@@ -760,10 +764,16 @@ P.zeichneGegner = function (ctx, typ, x, y, T, z) {
   if (typ === 'igel') { bob = Math.abs(Math.sin(ph)) * 2.6 * lauf; rot = Math.sin(ph) * 0.055 * lauf; }
   if (typ === 'schnecke') { const k = Math.sin(ph); sx = 1 + 0.07 * k * lauf; sy = 1 - 0.05 * k * lauf; }
   if (typ === 'biene') { bob = Math.sin(T * 5 + x * 0.013) * 3; ctx.translate(0, H / 2); }
-  if (typ === 'hase') { const h = Math.abs(Math.sin(ph * 0.5)); bob = h * 10 * lauf; rot = -Math.cos(ph * 0.5) * 0.08 * lauf * Math.sign(wende || -1); sy = 1 + (h - 0.5) * 0.06 * lauf; sx = 1 - (h - 0.5) * 0.04 * lauf; }
+  if (typ === 'hase') {                                  // Hoppeln: runde Kippbewegung von den Hinterpfoten auf die Vorderpfoten und zurück
+    const k = -Math.cos(ph * 0.5) * 0.15 * lauf;           // < 0: Nase hoch (auf den Hinterpfoten), > 0: Nase runter (auf den Vorderpfoten)
+    const dreh = (wende >= 0 ? 1 : -1) * Math.min(1, Math.abs(wende) * 1.6);
+    const px = (k < 0 ? -0.22 : 0.27) * W * dreh;           // Drehpunkt: die Pfote, die gerade am Boden bleibt
+    ctx.translate(px, 0); ctx.rotate(k * dreh); ctx.translate(-px, 0);
+    const lande = Math.pow(Math.max(0, Math.cos(ph * 0.5)), 6) * lauf;   // kurz einfedern beim Aufsetzen der Hinterpfoten
+    sy = 1 - 0.04 * lande; sx = 1 + 0.03 * lande; }
   if (typ === 'fuchs') { bob = Math.abs(Math.sin(ph)) * 2 * lauf; rot = Math.sin(ph) * 0.03 * lauf;
     if (z.luft) { rot = Math.max(-0.5, Math.min(0.6, z.luft / 1100)) * (wende >= 0 ? 1 : -1); } }   // Mäuselsprung: Nase voran in den Schnee
-  if (typ === 'eule') { bob = Math.sin(T * 3 + x * 0.013) * 5; ctx.translate(0, H / 2); const f = Math.sin(T * 7 + x * 0.02); sy = 1 + f * 0.05; sx = 1 - f * 0.02; }
+  if (typ === 'eule') { bob = Math.sin(T * 3 + x * 0.013) * 4 + [0, 1.5, 3][schlag]; ctx.translate(0, H / 2); }   // beim Abschlag hebt sie sich ein wenig
   if (z.hop) {                                           // kleiner Hüpfer beim Umdrehen
     if (typ === 'schnecke') { sx *= 1 - 0.05 * z.hop; sy *= 1 + 0.06 * z.hop; }
     else { ctx.translate(0, -4 * z.hop); sy *= 1 + 0.05 * z.hop; sx *= 1 - 0.03 * z.hop; }
@@ -772,7 +782,7 @@ P.zeichneGegner = function (ctx, typ, x, y, T, z) {
   ctx.rotate(rot);
   // Drehen über die Vorderansicht: Seitenbild wird schmal, Vorderbild blendet ein (wie bei Puschel)
   const sm = q => { q = Math.max(0, Math.min(1, q)); return q * q * (3 - 2 * q); };
-  const tv = TEX[typ + 'Vorn'], vornDa = bereit(tv), a = Math.min(1, Math.abs(wende)), sg = wende >= 0 ? 1 : -1;
+  const tvs = schlag ? TEX[typ + 'Vorn' + (schlag + 1)] : null, tv = tvs && bereit(tvs) ? tvs : TEX[typ + 'Vorn'], vornDa = bereit(tv), a = Math.min(1, Math.abs(wende)), sg = wende >= 0 ? 1 : -1;
   const seiteA = vornDa ? sm((a - 0.36) / 0.24) : 1, vornA = vornDa ? 1 - sm((seiteA - 0.8) / 0.2) : 0;   // kurzer Übergang: kein Doppelbild
   const alpha0 = ctx.globalAlpha;
   const fluegel = (vorne, fx, fy, kipp, spiegel) => {    // durchsichtige Flügel schlagen schnell

@@ -4,7 +4,7 @@
 //  Mit Internet holt er immer die neueste Fassung (z. B. neue Level),
 //  ohne Internet nimmt er die gespeicherte.
 // =====================================================================
-const CACHE = 'puschel-v4';
+const CACHE = 'puschel-v5';
 const DATEIEN = [
   './', './spiel.html', './manifest.webmanifest',
   './css/spiel.css',
@@ -21,7 +21,7 @@ const DATEIEN = [
       // Welt 2 – Winter
       'hintergrund_winter_wiese', 'hintergrund_winter_bachtal', 'hintergrund_winter_sonnenblumen', 'hintergrund_winter_abendwiese',
       'erde_winter', 'stein_winter', 'schnee_kante', 'eisblock', 'tanne', 'sprungpilz_winter',
-      'hase', 'hase_vorn', 'eule', 'eule_vorn', 'fuchs', 'fuchs_vorn', 'muetze_vorn', 'muetze_seite'].map(n => './bilder/' + n + '.webp'),
+      'hase', 'hase_vorn', 'eule', 'eule_vorn', 'eule_2', 'eule_3', 'eule_vorn_2', 'eule_vorn_3', 'fuchs', 'fuchs_vorn', 'muetze_vorn', 'muetze_seite'].map(n => './bilder/' + n + '.webp'),
 ];
 
 self.addEventListener('install', ev => {
